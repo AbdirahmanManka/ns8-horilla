@@ -1,0 +1,14 @@
+#!/bin/bash
+
+set -e
+
+# Stop all services
+systemctl --user stop horilla.service || true
+
+# Remove Docker containers and volumes
+podman-compose down -v || true
+
+# Remove environment file
+rm -f environment
+
+echo "Horilla module destroyed successfully"

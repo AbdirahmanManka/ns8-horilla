@@ -1,0 +1,27 @@
+#!/bin/bash
+
+set -e
+
+# Source environment variables
+source environment
+
+# Get service status
+status="running"
+if ! systemctl --user is-active horilla.service >/dev/null 2>&1; then
+    status="stopped"
+fi
+
+# Return JSON configuration
+jq -n \
+  --arg host "$HORILLA_HOST" \
+  --arg http_port "$HORILLA_HTTP_PORT" \
+  --arg https_port "$HORILLA_HTTPS_PORT" \
+  --arg tcp_port "$HORILLA_TCP_PORT" \
+  --arg status "$status" \
+  '{
+    host: $host,
+    http_port: ($http_port | tonumber),
+    https_port: ($https_port | tonumber),
+    tcp_port: ($tcp_port | tonumber),
+    status: $status
+  }'

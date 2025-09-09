@@ -1,0 +1,77 @@
+version: '3.8'
+
+networks:
+  default:
+    name: horilla
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=horilla
+      - POSTGRES_USER=horilla
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - default
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U horilla"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    networks:
+      - default
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  horilla:
+    image: horilla/horilla:latest
+    environment:
+      - DATABASE_URL=postgresql://horilla:${POSTGRES_PASSWORD}@postgres:5432/horilla
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - SECRET_KEY=${DJANGO_SECRET}
+      - DEBUG=False
+      - ALLOWED_HOSTS=${HORILLA_HOST}
+      - TRAEFIK_HOST=${HORILLA_HOST}
+    ports:
+      - "${HORILLA_TCP_PORT}:8000"
+    volumes:
+      - horilla-media:/app/media
+      - horilla-static:/app/staticfiles
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.horilla.rule=Host(\`${HORILLA_HOST}\`)"
+      - "traefik.http.routers.horilla.entrypoints=websecure"
+      - "traefik.http.routers.horilla.tls.certresolver=letsencrypt"
+      - "traefik.http.services.horilla.loadbalancer.server.port=8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres-data:
+  redis-data:
+  horilla-media:
+  horilla-static:

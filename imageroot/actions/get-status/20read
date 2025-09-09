@@ -1,0 +1,31 @@
+#!/bin/bash
+
+set -e
+
+# Check service statuses
+horilla_status="stopped"
+db_status="stopped"
+redis_status="stopped"
+
+if podman ps --format "{{.Names}}" | grep -q horilla_horilla; then
+    horilla_status="running"
+fi
+
+if podman ps --format "{{.Names}}" | grep -q horilla_postgres; then
+    db_status="running"
+fi
+
+if podman ps --format "{{.Names}}" | grep -q horilla_redis; then
+    redis_status="running"
+fi
+
+# Return JSON status
+jq -n \
+  --arg horilla "$horilla_status" \
+  --arg database "$db_status" \
+  --arg redis "$redis_status" \
+  '{
+    horilla: $horilla,
+    database: $database,
+    redis: $redis
+  }'

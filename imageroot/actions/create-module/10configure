@@ -1,0 +1,26 @@
+#!/bin/bash
+
+
+set -e
+
+# Generate random passwords
+postgres_password=$(openssl rand -base64 32)
+redis_password=$(openssl rand -base64 32)
+django_secret=$(openssl rand -base64 64)
+
+# Create environment file
+cat << ENVEOF > environment
+HORILLA_HOST=horilla.\$(hostname -d)
+HORILLA_HTTP_PORT=80
+HORILLA_HTTPS_PORT=443
+HORILLA_TCP_PORT=20001
+MODULE_UUID=\${MODULE_UUID}
+POSTGRES_PASSWORD=\${postgres_password}
+REDIS_PASSWORD=\${redis_password}
+DJANGO_SECRET=\${django_secret}
+ENVEOF
+
+# Initialize the module
+systemctl --user enable --now horilla.service
+
+echo "Horilla module created successfully"

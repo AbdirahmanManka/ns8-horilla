@@ -1,0 +1,22 @@
+{
+  "name": "NS8 Horilla Development",
+  "image": "mcr.microsoft.com/devcontainers/universal:2-linux",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/node:1": {"version": "18"}
+  },
+  "postCreateCommand": "sudo apt update && sudo apt install -y jq openssl curl wget",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.vscode-json",
+        "redhat.vscode-yaml",
+        "ms-vscode.vscode-typescript-next",
+        "Vue.volar",
+        "ms-vscode.vscode-docker"
+      ]
+    }
+  },
+  "forwardPorts": [3000, 8000, 8080],
+  "remoteUser": "codespace"
+}
